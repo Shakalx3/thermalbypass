@@ -135,13 +135,60 @@ for side in (-1,1):
            (side*0.18,-1.84,0.55),(side*0.045,-2.18,0.565)]
     mesh("Nose_Cheek_Blade_"+str(side),verts,[(0,1,2,3,4)],satin,False,0.010,0.006)
 
-# Stage renders: same studio and camera positions as approved blockout.
+# Refine studio presentation and enforce the exact vehicle envelope after all stage-3 parts exist.
+# Dark PBR finish: retain readable strip-light reflections without washing the armor to silver.
+for m in bpy.data.materials:
+    if not m.use_nodes: continue
+    bs=m.node_tree.nodes.get("Principled BSDF")
+    if not bs: continue
+    if m.name.startswith("BLOCKOUT | primary hull") or m.name.startswith("Armor | obsidian gloss"):
+        bs.inputs["Base Color"].default_value=(0.006,0.008,0.011,1)
+        bs.inputs["Roughness"].default_value=0.24
+        bs.inputs["Metallic"].default_value=0.28
+        if "Coat Weight" in bs.inputs: bs.inputs["Coat Weight"].default_value=0.32
+    elif m.name.startswith("Armor | satin secondary"):
+        bs.inputs["Base Color"].default_value=(0.018,0.022,0.028,1)
+        bs.inputs["Roughness"].default_value=0.43
+        bs.inputs["Metallic"].default_value=0.35
+
 scene.render.engine="CYCLES"
-scene.cycles.samples=48
+scene.cycles.samples=64
 scene.cycles.use_denoising=False
 scene.render.resolution_x=1280; scene.render.resolution_y=720; scene.render.resolution_percentage=100
 scene.view_settings.view_transform="AgX"
-# Count only vehicle meshes; exclude studio and scale dummy.
+scene.view_settings.look="AgX - Medium High Contrast"
+scene.view_settings.exposure=-0.7
+# Reframe all inspection cameras for the full 4.5 m vehicle at the requested long lens.
+def aim_camera(cam, loc, target, lens=80):
+    cam.location=loc
+    cam.data.lens=lens
+    cam.rotation_euler=(Vector(target)-cam.location).to_track_quat("-Z","Y").to_euler()
+cams=[o for o in scene.objects if o.type=="CAMERA"]
+for cam in cams:
+    if cam.name=="CAM_FRONT": aim_camera(cam,(0,-13,2.0),(0,0,0.85))
+    elif cam.name=="CAM_SIDE": aim_camera(cam,(13,0,2.2),(0,0,0.85))
+    elif cam.name=="CAM_REAR_3Q": aim_camera(cam,(11,11,6),(0,0,0.85))
+# Add the missing front three-quarter inspection camera.
+front3=next((o for o in cams if o.name=="CAM_FRONT_3Q"),None)
+if front3 is None:
+    bpy.ops.object.camera_add(location=(9,-11,5))
+    front3=bpy.context.object; front3.name="CAM_FRONT_3Q"
+aim_camera(front3,(9,-11,5),(0,0,0.85))
+
+# Count only vehicle meshes; exclude studio and scale dummy. Normalize bounds to exactly 1.0 x 4.5 x 1.1 m.
+bpy.context.view_layer.update()
+vehicle=[o for o in scene.objects if o.type=="MESH" and o.name!="Studio_Floor" and not o.name.startswith("Dummy_")]
+raw=[o.matrix_world @ Vector(corner) for o in vehicle for corner in o.bound_box]
+rawlo=[min(v[i] for v in raw) for i in range(3)]
+rawhi=[max(v[i] for v in raw) for i in range(3)]
+rawdims=[rawhi[i]-rawlo[i] for i in range(3)]
+center=[(rawlo[i]+rawhi[i])*0.5 for i in range(3)]
+target=(1.0,4.5,1.1)
+factor=[target[i]/rawdims[i] for i in range(3)]
+for ob in vehicle:
+    for i,axis in enumerate(("x","y","z")):
+        setattr(ob.location,axis,center[i]+(getattr(ob.location,axis)-center[i])*factor[i])
+        setattr(ob.scale,axis,getattr(ob.scale,axis)*factor[i])
 bpy.context.view_layer.update()
 vehicle=[o for o in scene.objects if o.type=="MESH" and o.name!="Studio_Floor" and not o.name.startswith("Dummy_")]
 deps=bpy.context.evaluated_depsgraph_get()

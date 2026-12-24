@@ -207,8 +207,11 @@ if vc>=100000: raise RuntimeError(f"Vertex budget exceeded: {vc}")
 if abs(dims[0]-1.0)>0.015 or abs(dims[1]-4.5)>0.015 or abs(dims[2]-1.1)>0.015:
     raise RuntimeError(f"Stage 5 envelope drifted: {dims}")
 
+# Persist verified geometry before rendering; runner Blender lacks OpenImageDenoiser.
+bpy.ops.wm.save_as_mainfile(filepath=scene_path)
+
 # Four matching views, 1280x720 previews for approval.
-scene.render.engine="CYCLES"; scene.cycles.samples=64; scene.cycles.use_denoising=True
+scene.render.engine="CYCLES"; scene.cycles.samples=64; scene.cycles.use_denoising=False
 scene.render.resolution_x=1280; scene.render.resolution_y=720; scene.render.resolution_percentage=100
 scene.view_settings.view_transform="AgX"
 scene.view_settings.look="AgX - Medium High Contrast"

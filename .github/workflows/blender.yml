@@ -1,6 +1,11 @@
 name: Blender headless render
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/blender.yml'
+      - 'blender/**'
   workflow_dispatch:
     inputs:
       script:
@@ -43,7 +48,7 @@ jobs:
           SCENE_SCRIPT: ${{ inputs.script }}
         run: |
           set -euo pipefail
-          blender --background --factory-startup --python "$SCENE_SCRIPT" --             --output-dir "$GITHUB_WORKSPACE/output"
+          blender --background --factory-startup --python "$SCENE_SCRIPT" -- --output-dir "$GITHUB_WORKSPACE/output"
           test -s output/scene.blend
           test -s output/preview.png
 

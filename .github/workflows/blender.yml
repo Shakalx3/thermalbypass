@@ -9,9 +9,9 @@ on:
   workflow_dispatch:
     inputs:
       script:
-        description: "Python scene script inside blender/ (for example blender/create_scene.py)"
+        description: "Python scene script inside blender/ (for example blender/stage2_blockout.py)"
         required: true
-        default: "blender/create_scene.py"
+        default: "blender/stage2_blockout.py"
         type: string
 
 permissions:
@@ -28,12 +28,12 @@ jobs:
       - name: Install Blender
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender
+          sudo apt-get install -y blender libegl1 libgl1
           blender --version
 
       - name: Validate scene script
         env:
-          SCENE_SCRIPT: ${{ github.event.inputs.script || 'blender/create_scene.py' }}
+          SCENE_SCRIPT: ${{ github.event.inputs.script || 'blender/stage2_blockout.py' }}
         run: |
           set -euo pipefail
           case "$SCENE_SCRIPT" in
@@ -45,7 +45,7 @@ jobs:
 
       - name: Run Blender scene
         env:
-          SCENE_SCRIPT: ${{ github.event.inputs.script || 'blender/create_scene.py' }}
+          SCENE_SCRIPT: ${{ github.event.inputs.script || 'blender/stage2_blockout.py' }}
         run: |
           set -euo pipefail
           blender --background --factory-startup --python "$SCENE_SCRIPT" -- --output-dir "$GITHUB_WORKSPACE/output"

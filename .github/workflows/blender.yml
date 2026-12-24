@@ -53,10 +53,17 @@ jobs:
           test -s output/scene.blend
           test -s output/preview.png
 
+      - name: Enlarge propulsion cluster (stage 6)
+        run: |
+          set -euo pipefail
+          blender --background --factory-startup --python blender/stage6_engine_cluster.py -- --output-dir "$GITHUB_WORKSPACE/output"
+          test -s output/scene.blend
+          test -s output/preview.png
+
       - name: Upload Blender project and previews
         uses: actions/upload-artifact@v4
         with:
-          name: hover-vehicle-stage-5-${{ github.run_number }}
+          name: hover-vehicle-stage-6-${{ github.run_number }}
           path: output/
           if-no-files-found: error
           retention-days: 30

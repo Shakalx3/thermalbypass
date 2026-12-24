@@ -171,7 +171,7 @@ for name,loc,power,size in [
 
 scene.render.engine="CYCLES"
 scene.cycles.samples=32
-scene.cycles.use_denoising=True
+scene.cycles.use_denoising=False  # Ubuntu Blender build has no OpenImageDenoiser
 scene.render.resolution_x=1280; scene.render.resolution_y=720; scene.render.resolution_percentage=100
 scene.view_settings.view_transform="AgX"
 scene.render.image_settings.file_format="PNG"
@@ -180,6 +180,19 @@ scene.world.color=(0.8,0.8,0.8)
 # Exact evaluated bounds and counts for vehicle objects only; dummy and studio excluded.
 bpy.context.view_layer.update()
 vehicle_objs=[o for o in scene.objects if o.type=="MESH" and o.name not in {"Studio_Floor"} and not o.name.startswith("Dummy_")]
+# Scale the complete blockout to the exact requested envelope, about its measured centre.
+raw_coords=[o.matrix_world @ Vector(corner) for o in vehicle_objs for corner in o.bound_box]
+raw_min=[min(v[i] for v in raw_coords) for i in range(3)]
+raw_max=[max(v[i] for v in raw_coords) for i in range(3)]
+raw_dims=[raw_max[i]-raw_min[i] for i in range(3)]
+target_dims=(1.0,4.5,1.1)  # X width, Y length, Z height
+factors=[target_dims[i]/raw_dims[i] for i in range(3)]
+centres=[(raw_min[i]+raw_max[i])*0.5 for i in range(3)]
+for ob in vehicle_objs:
+    for i,axis in enumerate(("x","y","z")):
+        setattr(ob.location, axis, centres[i] + (getattr(ob.location,axis)-centres[i])*factors[i])
+        setattr(ob.scale, axis, getattr(ob.scale,axis)*factors[i])
+bpy.context.view_layer.update()
 coords=[o.matrix_world @ Vector(corner) for o in vehicle_objs for corner in o.bound_box]
 mins=[min(v[i] for v in coords) for i in range(3)]
 maxs=[max(v[i] for v in coords) for i in range(3)]

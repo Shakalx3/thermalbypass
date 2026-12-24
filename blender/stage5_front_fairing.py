@@ -1,5 +1,5 @@
 import bpy, math, os, sys
-from mathutils import Vector
+from mathutils import Vector, Matrix
 
 # STEP 5 — front fairing and canopy integration.
 # Continue from the complete stage-4 scene; all new geometry is authored to fit its envelope.
@@ -10,6 +10,7 @@ if not os.path.exists(scene_path): raise RuntimeError("Stage 4 scene.blend missi
 bpy.ops.wm.open_mainfile(filepath=scene_path)
 scene=bpy.context.scene
 root=scene.collection
+base_names=set(bpy.data.objects.keys())
 
 def material(name,color,rough,metallic=0.0,coat=0.0,emission=None,strength=0.0):
     m=bpy.data.materials.get(name) or bpy.data.materials.new(name)
@@ -169,8 +170,19 @@ for side in (-1,1):
       (side*0.018,-2.12,0.595),(side*0.095,-1.94,0.575),
       (side*0.16,-1.64,0.59),(side*0.045,-1.88,0.535)],shadow,0.006)
 
+# The previous stages applied one global normalization transform to the entire vehicle.
+# Reuse that exact transform for this stage's authored reference-space coordinates.
+hinge=bpy.data.objects.get("Canopy_Rear_Hinge_Bar")
+if hinge is None: raise RuntimeError("Reference hinge missing; stage 4 scene is incomplete")
+ref_scale=hinge.matrix_world.to_scale()
+ref_current=hinge.matrix_world.translation.copy()
+ref_original=Vector((0.0,0.86,1.19))
+stage_transform=Matrix.Translation(ref_current) @ Matrix.Diagonal((ref_scale.x,ref_scale.y,ref_scale.z,1.0)) @ Matrix.Translation(-ref_original)
+for ob in [o for o in scene.objects if o.name not in base_names]:
+    ob.matrix_world=stage_transform @ ob.matrix_world
+
 # Convert all added curves to meshes before final counts.
-curves=[o for o in scene.objects if o.type=="CURVE"]
+curves=[o for o in scene.objects if o.type=="CURVE" and o.name not in base_names]
 bpy.ops.object.select_all(action="DESELECT")
 for ob in curves: ob.select_set(True)
 if curves:

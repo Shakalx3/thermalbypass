@@ -196,7 +196,25 @@ if not bpy.data.objects.get("CAM_FRONT_3Q"):
     bpy.ops.object.camera_add(location=(9,-11,5)); cam=bpy.context.object; cam.name="CAM_FRONT_3Q"
     cam.rotation_euler=(Vector((0,0,0.85))-cam.location).to_track_quat("-Z","Y").to_euler()
 
-# Evaluated counts exclude scale dummy and studio floor.
+# Convert hose curves to mesh so their evaluated geometry is included in budget/export counts.
+curves=[o for o in scene.objects if o.type=="CURVE" and not o.name.startswith("Dummy_")]
+bpy.ops.object.select_all(action="DESELECT")
+for ob in curves: ob.select_set(True)
+if curves:
+    bpy.context.view_layer.objects.active=curves[0]
+    bpy.ops.object.convert(target="MESH")
+# Normalize the complete evaluated vehicle (including the new spoiler and nozzle lips)
+# to the exact 1.0 x 4.5 x 1.1 m envelope; exclude the scale dummy and studio.
+bpy.context.view_layer.update()
+vehicle=[o for o in scene.objects if o.type=="MESH" and o.name!="Studio_Floor" and not o.name.startswith("Dummy_")]
+raw=[o.matrix_world @ Vector(corner) for o in vehicle for corner in o.bound_box]
+rawlo=[min(v[i] for v in raw) for i in range(3)]; rawhi=[max(v[i] for v in raw) for i in range(3)]
+rawdims=[rawhi[i]-rawlo[i] for i in range(3)]
+centre=[(rawlo[i]+rawhi[i])*0.5 for i in range(3)]
+factor=[(1.0,4.5,1.1)[i]/rawdims[i] for i in range(3)]
+from mathutils import Matrix
+world_scale=Matrix.Translation(Vector(centre)) @ Matrix.Diagonal((factor[0],factor[1],factor[2],1.0)) @ Matrix.Translation(-Vector(centre))
+for ob in vehicle: ob.matrix_world=world_scale @ ob.matrix_world
 bpy.context.view_layer.update()
 vehicle=[o for o in scene.objects if o.type=="MESH" and o.name!="Studio_Floor" and not o.name.startswith("Dummy_")]
 deps=bpy.context.evaluated_depsgraph_get(); vc=tc=0

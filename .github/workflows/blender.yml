@@ -33,7 +33,7 @@ jobs:
 
       - name: Validate scene script
         env:
-          SCENE_SCRIPT: ${{ inputs.script }}
+          SCENE_SCRIPT: ${{ github.event.inputs.script || 'blender/create_scene.py' }}
         run: |
           set -euo pipefail
           case "$SCENE_SCRIPT" in
@@ -45,7 +45,7 @@ jobs:
 
       - name: Run Blender scene
         env:
-          SCENE_SCRIPT: ${{ inputs.script }}
+          SCENE_SCRIPT: ${{ github.event.inputs.script || 'blender/create_scene.py' }}
         run: |
           set -euo pipefail
           blender --background --factory-startup --python "$SCENE_SCRIPT" -- --output-dir "$GITHUB_WORKSPACE/output"

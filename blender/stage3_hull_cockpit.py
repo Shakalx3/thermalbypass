@@ -1,5 +1,5 @@
 import bpy, math, os, sys
-from mathutils import Vector
+from mathutils import Vector, Matrix
 
 # STEP 3 — armor carapace, canopy framing and cockpit. Continues the approved Step 2 blockout.
 args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
@@ -185,10 +185,9 @@ rawdims=[rawhi[i]-rawlo[i] for i in range(3)]
 center=[(rawlo[i]+rawhi[i])*0.5 for i in range(3)]
 target=(1.0,4.5,1.1)
 factor=[target[i]/rawdims[i] for i in range(3)]
+world_scale = Matrix.Translation(Vector(center)) @ Matrix.Diagonal((factor[0],factor[1],factor[2],1.0)) @ Matrix.Translation(-Vector(center))
 for ob in vehicle:
-    for i,axis in enumerate(("x","y","z")):
-        setattr(ob.location,axis,center[i]+(getattr(ob.location,axis)-center[i])*factor[i])
-        setattr(ob.scale,axis,getattr(ob.scale,axis)*factor[i])
+    ob.matrix_world = world_scale @ ob.matrix_world
 bpy.context.view_layer.update()
 vehicle=[o for o in scene.objects if o.type=="MESH" and o.name!="Studio_Floor" and not o.name.startswith("Dummy_")]
 deps=bpy.context.evaluated_depsgraph_get()

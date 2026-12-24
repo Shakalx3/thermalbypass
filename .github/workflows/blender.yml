@@ -1,0 +1,56 @@
+name: Blender headless render
+
+on:
+  workflow_dispatch:
+    inputs:
+      script:
+        description: "Python scene script inside blender/ (for example blender/create_scene.py)"
+        required: true
+        default: "blender/create_scene.py"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  blender:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender
+          blender --version
+
+      - name: Validate scene script
+        env:
+          SCENE_SCRIPT: ${{ inputs.script }}
+        run: |
+          set -euo pipefail
+          case "$SCENE_SCRIPT" in
+            blender/*.py) ;;
+            *) echo "Script must be a Python file inside blender/"; exit 1 ;;
+          esac
+          test -f "$SCENE_SCRIPT"
+          mkdir -p output
+
+      - name: Run Blender scene
+        env:
+          SCENE_SCRIPT: ${{ inputs.script }}
+        run: |
+          set -euo pipefail
+          blender --background --factory-startup --python "$SCENE_SCRIPT" --             --output-dir "$GITHUB_WORKSPACE/output"
+          test -s output/scene.blend
+          test -s output/preview.png
+
+      - name: Upload Blender project and preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: blender-scene-${{ github.run_number }}
+          path: output/
+          if-no-files-found: error
+          retention-days: 30

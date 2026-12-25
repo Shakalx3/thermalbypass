@@ -67,10 +67,17 @@ jobs:
           test -s output/scene.blend
           test -s output/preview.png
 
+      - name: Shape tapered waist transition (stage 8)
+        run: |
+          set -euo pipefail
+          blender --background --factory-startup --python blender/stage8_waist_transition.py -- --output-dir "$GITHUB_WORKSPACE/output"
+          test -s output/scene.blend
+          test -s output/preview.png
+
       - name: Upload Blender project and previews
         uses: actions/upload-artifact@v4
         with:
-          name: hover-vehicle-stage-7-${{ github.run_number }}
+          name: hover-vehicle-stage-8-${{ github.run_number }}
           path: output/
           if-no-files-found: error
           retention-days: 30

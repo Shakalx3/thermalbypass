@@ -42,3 +42,5 @@ jobs:
           path: output/hover_vehicle_stage8.stl
           if-no-files-found: error
           retention-days: 30
+
+# Re-run after binary STL exporter compatibility fix.

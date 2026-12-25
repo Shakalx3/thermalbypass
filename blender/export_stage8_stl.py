@@ -45,12 +45,28 @@ if verts>=100000: raise RuntimeError("Vertex budget exceeded")
 if any(abs(dims[i]-(1.0,4.5,1.1)[i])>0.02 for i in range(3)):
     raise RuntimeError("Unexpected export bounds: "+str(dims))
 
-bpy.ops.object.select_all(action="DESELECT")
-for ob in vehicle:ob.select_set(True)
-bpy.context.view_layer.objects.active=vehicle[0]
-# Blender STL exporter writes a single watertight-or-multi-shell triangle mesh file.
-bpy.ops.wm.stl_export(filepath=stl_path, export_selected_objects=True,
-                      apply_modifiers=True, ascii_format=False, global_scale=1.0)
+# Write binary STL directly from evaluated, triangulated meshes. This avoids
+# Blender-version-specific STL add-ons/operators on the GitHub runner.
+import struct
+triangles=[]
+for ob in vehicle:
+    ev=ob.evaluated_get(deps)
+    me=ev.to_mesh()
+    me.calc_loop_triangles()
+    mw=ob.matrix_world
+    for tri in me.loop_triangles:
+        a,b,c0=(mw @ me.vertices[i].co for i in tri.vertices)
+        n=(b-a).cross(c0-a)
+        if n.length_squared>1e-20:n.normalize()
+        else:n=Vector((0.0,0.0,0.0))
+        triangles.append((n,a,b,c0))
+    ev.to_mesh_clear()
+with open(stl_path,"wb") as fh:
+    fh.write(b"Hover vehicle stage 8 | units: metres".ljust(80,b"\\0"))
+    fh.write(struct.pack("<I",len(triangles)))
+    for n,a,b,c0 in triangles:
+        fh.write(struct.pack("<12fH",n.x,n.y,n.z,
+                             a.x,a.y,a.z,b.x,b.y,b.z,c0.x,c0.y,c0.z,0))
 if not os.path.isfile(stl_path) or os.path.getsize(stl_path)<1024:
     raise RuntimeError("STL export failed or produced an empty file")
-print("STL_EXPORT_FILE",stl_path,os.path.getsize(stl_path))
+print("STL_EXPORT_FILE",stl_path,os.path.getsize(stl_path),"triangles",len(triangles))

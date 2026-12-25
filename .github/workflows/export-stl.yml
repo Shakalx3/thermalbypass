@@ -1,6 +1,9 @@
 name: Export approved hover vehicle STL
 
 on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/export-stl.yml']
   workflow_dispatch:
 
 permissions:

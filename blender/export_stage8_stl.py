@@ -62,7 +62,7 @@ for ob in vehicle:
         triangles.append((n,a,b,c0))
     ev.to_mesh_clear()
 with open(stl_path,"wb") as fh:
-    fh.write(b"Hover vehicle stage 8 | units: metres".ljust(80,b"\\0"))
+    fh.write(b"Hover vehicle stage 8 | units: metres".ljust(80,bytes([0])))
     fh.write(struct.pack("<I",len(triangles)))
     for n,a,b,c0 in triangles:
         fh.write(struct.pack("<12fH",n.x,n.y,n.z,

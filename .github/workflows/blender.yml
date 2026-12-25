@@ -74,6 +74,12 @@ jobs:
           test -s output/scene.blend
           test -s output/preview.png
 
+      - name: Export stage 8 vehicle as binary STL
+        run: |
+          set -euo pipefail
+          blender --background --factory-startup --python blender/export_stage8_stl.py
+          test -s output/hover_vehicle_stage8.stl
+
       - name: Upload Blender project and previews
         uses: actions/upload-artifact@v4
         with:

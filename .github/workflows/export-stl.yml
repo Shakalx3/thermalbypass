@@ -44,3 +44,5 @@ jobs:
           retention-days: 30
 
 # Re-run after binary STL exporter compatibility fix.
+
+# Retry after STL header padding correction.

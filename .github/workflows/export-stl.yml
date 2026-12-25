@@ -1,0 +1,41 @@
+name: Export approved hover vehicle STL
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  export:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Download approved stage 8 Blender artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p output
+          gh run download 51716162494 --repo "${GITHUB_REPOSITORY}" --name hover-vehicle-stage-8-22 --dir output
+          test -s output/scene.blend
+      - name: Install Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender
+          blender --version
+      - name: Export binary STL
+        run: |
+          set -euo pipefail
+          blender --background --factory-startup --python blender/export_stage8_stl.py
+          test -s output/hover_vehicle_stage8.stl
+      - name: Upload STL
+        uses: actions/upload-artifact@v4
+        with:
+          name: hover-vehicle-STL-stage-8
+          path: output/hover_vehicle_stage8.stl
+          if-no-files-found: error
+          retention-days: 30

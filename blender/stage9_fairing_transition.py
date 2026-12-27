@@ -58,8 +58,8 @@ ob.modifiers.new("Fairing weighted normals","WEIGHTED_NORMAL")
 
 # Raised edge beads trace the upper shoulder sweep and the lower cut line on both sides.
 def tube(name, pts, radius, material):
-    cu=bpy.data.curves.new(name,"CURVE"); cu.dimensions="3D"; cu.resolution_u=24
-    cu.bevel_depth=radius; cu.bevel_resolution=4
+    cu=bpy.data.curves.new(name,"CURVE"); cu.dimensions="3D"; cu.resolution_u=12
+    cu.bevel_depth=radius; cu.bevel_resolution=2
     sp=cu.splines.new("BEZIER"); sp.bezier_points.add(len(pts)-1)
     for bp,pt in zip(sp.bezier_points,pts):
         bp.co=pt; bp.handle_left_type="AUTO"; bp.handle_right_type="AUTO"
@@ -115,7 +115,7 @@ if any(abs(dims[i]-(1.0,4.5,1.1)[i])>0.02 for i in range(3)):
 
 # Save the new stage separately; preserve the original stage-8 artifact.
 bpy.ops.wm.save_as_mainfile(filepath=blend)
-scene.render.engine="CYCLES"; scene.cycles.samples=48; scene.cycles.use_denoising=True
+scene.render.engine="CYCLES"; scene.cycles.samples=48; scene.cycles.use_denoising=False
 scene.render.resolution_x=1280; scene.render.resolution_y=720; scene.render.resolution_percentage=100
 scene.view_settings.view_transform="AgX"
 scene.view_settings.look="AgX - Medium High Contrast"

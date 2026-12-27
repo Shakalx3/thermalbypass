@@ -1,0 +1,47 @@
+name: Refine approved hover vehicle waist
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'blender/stage9_fairing_transition.py'
+      - '.github/workflows/refine-waist.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  refine:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Download approved stage 8 project
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p output
+          gh run download 51716162494 --repo "${GITHUB_REPOSITORY}" --name hover-vehicle-stage-8-22 --dir output
+          test -s output/scene.blend
+      - name: Install Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender libegl1 libgl1
+          blender --version
+      - name: Build stage 9 waist fairings and render previews
+        run: |
+          set -euo pipefail
+          blender --background --factory-startup --python blender/stage9_fairing_transition.py -- --output-dir "$GITHUB_WORKSPACE/output"
+          test -s output/scene.blend
+          test -s output/preview.png
+      - name: Upload stage 9 project and views
+        uses: actions/upload-artifact@v4
+        with:
+          name: hover-vehicle-stage-9-${{ github.run_number }}
+          path: output/
+          if-no-files-found: error
+          retention-days: 30
